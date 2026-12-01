@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#24102a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Radio">
+<meta name="robots" content="noindex,nofollow">
+<title>Leonida Radio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Big+Shoulders+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a night drive through Leonida; you grab the dial and the city answers
+   IDEA: the in-game radio wheel, rebuilt as a dashboard head unit
+   PICTURE: the station wheel itself, colour arcs by genre family, live station in the hub
+   COLOUR and TYPE: dusk plum ground, sunset orange accent, one hue per genre family; Big Shoulders Display + Archivo
+   LAYOUT: one phone column: title, wheel, genre keys, now playing, screen, controls; two columns on wide screens */
+:root{color-scheme:dark;--bg:#24102a;--panel:#34183b;--deep:#1a0b1f;--line:#4d2b55;--ink:#fff3ea;--dim:#d2bccb;--acc:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:1040px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font:900 clamp(34px,9vw,52px)/1.05 'Big Shoulders Display',Impact,sans-serif;margin:0;letter-spacing:.01em}
+.sub{color:var(--dim);margin:4px 0 0;font-size:16px;max-width:60ch}
+.grid{display:grid;gap:22px;margin-top:16px}
+@media(min-width:840px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center}}
+.wheel{position:relative;width:min(100%,440px);aspect-ratio:1;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:50%}
+.wheel:active{cursor:grabbing}
+.wheel::before{content:"";position:absolute;inset:-4%;border-radius:50%;background:radial-gradient(circle,rgba(255,138,61,.30),rgba(255,95,162,.12) 45%,transparent 70%)}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wheel text{font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:900;pointer-events:none}
+.hub{position:absolute;inset:25%;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;gap:6px;padding:4px}
+.hub b{font:900 clamp(24px,7.4vw,36px)/1 'Big Shoulders Display',Impact,sans-serif;text-wrap:balance}
+.hub small{font-size:14px;color:var(--dim);line-height:1.25;text-wrap:balance}
+.pill{display:inline-flex;align-items:center;gap:7px;font:700 13px Archivo,sans-serif;padding:4px 11px;border-radius:99px;background:var(--panel);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#8a7a86}
+.pill em{font-style:normal}
+[data-st=live] .pill i{background:#ff3b5c;animation:pulse 1.4s ease-in-out infinite}
+[data-st=tune] .pill i{background:var(--acc)}
+@keyframes pulse{50%{opacity:.3}}
+.key{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px auto 0;padding:0;list-style:none;max-width:460px}
+.key button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--dim);font:600 14px Archivo,sans-serif;cursor:pointer}
+.key button:hover{color:var(--ink);border-color:var(--dim)}
+.key i{width:10px;height:10px;border-radius:50%;flex:none}
+.panel{background:var(--panel);border-radius:20px;padding:18px;display:grid;gap:14px}
+.np{display:flex;align-items:flex-start;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.np h2{margin:0;font:900 30px/1.05 'Big Shoulders Display',Impact,sans-serif}
+.np p{margin:3px 0 0;color:var(--dim);font-size:15px}
+.time{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700;color:var(--acc);font-size:15px;padding-top:6px}
+.screen{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.lcd{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;padding:14px;pointer-events:none;background:var(--deep)}
+.lcd b{font:900 clamp(28px,8vw,44px)/1 'Big Shoulders Display',Impact,sans-serif;color:var(--acc);text-wrap:balance}
+.lcd span{color:var(--dim);font-size:14px}
+#snow{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:0;transition:opacity .3s;pointer-events:none}
+.tuning #snow{opacity:.85}
+.cue{display:none;position:absolute;left:10px;right:10px;bottom:10px;padding:9px 12px;border-radius:10px;background:rgba(26,11,31,.9);font-size:14px;text-align:center;pointer-events:none}
+.cue-on .cue{display:block}
+.cue-on .lcd,.locked:not(.fb) .lcd{display:none}
+.fb #yt{display:none}
+.fbx{display:none;gap:8px}
+.fb .fbx{display:grid}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.b{min-height:50px;border-radius:14px;border:0;background:var(--deep);color:var(--ink);font:700 16px Archivo,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px;cursor:pointer}
+.b:hover{background:#2a1430}
+.b.go{background:var(--acc);color:#2b1100}
+.b.go:hover{background:#ff9d5c}
+.alt{color:var(--dim);font-size:14px;justify-self:center}
+.note{font-size:13px;color:var(--dim);margin:0;line-height:1.45}
+footer{margin-top:22px;max-width:70ch}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-st="off">
+<main>
+  <h1>Leonida Radio</h1>
+  <p class="sub">Every GTA VI station on one dial. Grab the wheel, spin it, let go on a station.</p>
+  <div class="grid">
+    <section aria-label="Station wheel">
+      <div class="wheel" id="wheel" tabindex="0" aria-label="Station wheel. Drag or tap a station. Left and right arrow keys also tune.">
+        <svg id="svg" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+        <div class="hub"><b id="hn"></b><small id="hg"></small><span class="pill" aria-live="polite"><i></i><em id="st">Tap to turn on</em></span></div>
+      </div>
+      <ul class="key" id="key"></ul>
+    </section>
+    <section class="panel" aria-label="Now playing">
+      <div class="np"><div><h2 id="pn"></h2><p id="pg"></p></div><span class="time" id="pos"></span></div>
+      <div class="screen">
+        <div id="yt"></div>
+        <div class="lcd"><b id="lcdn"></b><span id="lcds"></span></div>
+        <canvas id="snow" aria-hidden="true"></canvas>
+        <div class="cue">Tap the screen once so your phone lets the sound play</div>
+      </div>
+      <div class="fbx">
+        <a class="b go" id="go" href="https://www.youtube.com/" target="_blank" rel="noopener">Listen live on YouTube</a>
+        <a class="alt" id="alt" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>Backup upload</a>
+        <p class="note">YouTube's player can't load inside this viewer (Claude blocks it), so this opens the station at the exact live second instead. Your private link plays it right inside the dial.</p>
+      </div>
+      <div class="ctl"><button class="b" id="prev" aria-label="Previous station">◀ Prev</button><button class="b" id="next" aria-label="Next station">Next ▶</button></div>
+    </section>
+  </div>
+  <footer class="note">Fan-made, not affiliated with Rockstar. Plays public YouTube uploads of the in-game stations and jumps to a backup when one gets pulled. Each station runs on its own clock, so it keeps playing while you're tuned away.</footer>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id), body=document.body;
+const FAM={pop:['#ff5fa2','Pop'],hip:['#ffc23d','Hip-hop and R&B'],lat:['#2fd1b8','Latin and world'],dan:['#5b9dff','Dance'],jaz:['#c9a3ff','Jazz and classical'],roc:['#ff5a3c','Rock and country'],tlk:['#b8a9b4','Talk']};
+// name, wheel label, family, genre, hosts, YouTube uploads (best first; ":n" = known minimum length in seconds)
+const RAW=[
+['Radio off','OFF','','','',''],
+['Flash FM','FLSH','pop','Pop and dance','Robyn and Alex Consani','1o7kVmV8Cyc:19000 Y_ELedvsw7U 3tlelGJKkzo t95wyphKsZo'],
+['Vice City FM','VCFM','pop','80s pop and new wave','"Weird Al" Yankovic and Brigitte Nielsen','kVG7FTsZutg:20800 ZF_ae0Nyb5A:22100'],
+['Emotion 98.3','EMO','pop','Soft rock and ballads','Doug Stanhope','Hr4UgN6UbSw kjWajieZ_2E:9600 Yhl8DXLjqBU SjfFLNYbPUE'],
+['Kaleidoscope FM','KALE','pop','International pop','Jeremy Irons','rttm_7D_TYs hKHlpsG1hlo cfvBLqNI2E4'],
+['VCRR','VCRR','hip','Modern hip-hop','JT and DJ Stevie J','LxdLqlBJIV0 RPLa98QcZgk'],
+['Dirty South Classics','DSC','hip','Southern rap','Trick Daddy and Trina','1lKKqpWWqcY:10000 ZSCLM_kGzkU cOE-uEsjB0c'],
+['Honey FM','HNY','hip','R&B and soul','Chilli and T-Boz','wx530dcmAEI:15800 XMpDLFV7M7o'],
+['Cocoteo FM','COCO','lat','Modern Latin','Bad Bunny and RaiNao','ffQnNnwVw5I yIEgUsSQXL0 BUsU9OE23mM desdj_Ydh54'],
+['Radio La Ola','OLA','lat','Salsa and classic Latin','Gloria and Emilio Estefan','kXS5vO3baAI Ujg1WO2Mb_E'],
+['AfroBank FM','AFRO','lat','Afrobeats and amapiano','Burna Boy and Palms Trax','ptLCvowlW0U gYU6LoX2MAw 17UEwfipF8M'],
+['Radio On-U','ONU','lat','Reggae and dub','Adrian Sherwood','HCpVk2SHjTs:2700'],
+['Worldwide FM','WWFM','lat','Global club and jazz','Gilles Peterson','5EEEOXYH4f4'],
+['Stockyard FM','STCK','dan','Indie dance','The Dare and PinkPantheress','kyaZvQSUF4k'],
+['CircoLoco Records Radio','CIRC','dan','House and techno','Seth Troxler and Antonio Carbonaro','FOAnBR8LugM Zc-KqI_-SxE'],
+['The Vault Radio','VLT','dan','House and electronic','DJ Pretzel','GHQk-Ju5mME'],
+['Leonida Jazz Radio','JAZZ','jaz','Jazz fusion','Randy Brecker and Stanley Clarke','13V3vbCH4cw ZOLGH_5aE9w'],
+['Symphony FM','SYM','jaz','Classical','Yuja Wang','adG_RoLgOfo'],
+['V-Rock','VRCK','roc','Classic rock','Lindsey Buckingham and Michael McDonald','ebFKJ9ZOyOI:18700 AwOa-0nfIO8 eIqpafTAk4w'],
+['The Chamber 106.6','106','roc','Metal','Kerry King and Tom Araya','fqMm_h9VKPc YyOLwSHk7t8'],
+['Back Country Radio','BCR','roc','Renegade country','Morgan Wallen and Lana Del Rey','Z_Kcq0-wmJ4 vmiHhxSsFyA'],
+['Gloriana Blues Radio','BLUE','roc','Blues','Buddy Guy and Keith Richards','-P5WQoSdhHg'],
+['Thrillbilly Mud Club Radio','MUD','roc','Metal and crunk, the secret station','No DJ','3aHdUYVFH9g 0uQBxI2Q6Yo ey4NU0zyZpk'],
+['WKTT','WKTT','tlk','Talk radio','Jason Sudeikis as Richard Bastion','Yo0JCZsmN4E:1800 Etk-QcqVCJw:1800'],
+['The Wipe','WIPE','tlk','Call-in shows','Anitta as Dr. Nita','ur_PsGA1D4U:1800']
+];
+const S=RAW.map(([n,a,f,g,h,v])=>({n,a,f,g,h,v:v?v.split(' ').map(x=>{const[id,d]=x.split(':');return{id,d:+d||3600}}):[]}));
+const N=S.length, SL=360/N, R=158;
+
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const durs=store.get('lr.d',{});
+let cur=store.get('lr.c',1); if(!(cur>=0&&cur<N)) cur=1;
+let mode='probe', player=null, on=false, tok=0, locked=false, playing=false, held=false, curVid=null, hov=-1, drag=false, weakT=0;
+const dead=new Set();
+
+// Every station has its own fixed offset on a shared clock, so it is "already playing" when you arrive
+const seed=s=>{let h=2166136261;for(const c of s.n){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)%86400};
+const livePos=(s,v)=>{const d=durs[v.id]||v.d;return Math.floor((Date.now()/1000+seed(s))%Math.max(60,d-15))};
+const fmt=t=>{t=Math.max(0,Math.floor(t));const h=t/3600|0,m=(t%3600)/60|0,x=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const alive=s=>s.v.some(v=>!dead.has(v.id));
+const firstLive=s=>s.v.find(v=>!dead.has(v.id));
+
+/* ---------- sound: static, dial whistle, detent clicks ---------- */
+let ac=null, ng=null, bp=null, wob=0;
+function ensureAudio(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*.7+(Math.random()<.0006?Math.random()*2-1:0);const src=ac.createBufferSource();src.buffer=b;src.loop=true;bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=.7;ng=ac.createGain();ng.gain.value=0;src.connect(bp);bp.connect(ng);ng.connect(ac.destination);src.start()}if(ac.state==='suspended')ac.resume()}catch(e){}}
+function staticTo(l,s){if(!ng)return;const t=ac.currentTime;ng.gain.cancelScheduledValues(t);ng.gain.setValueAtTime(ng.gain.value,t);ng.gain.linearRampToValueAtTime(l,t+s)}
+function wobble(x){clearInterval(wob);if(x&&bp)wob=setInterval(()=>bp.frequency.setTargetAtTime(700+Math.random()*2800,ac.currentTime,.04),90)}
+function blip(f0,f1,dur,vol,type){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+const tick=()=>{blip(1400,900,.03,.04,'square');try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}};
+
+/* ---------- TV snow on the screen while tuning ---------- */
+const cv=$('snow'), cx=cv.getContext('2d'), W=96, H=54; cv.width=W; cv.height=H;
+const img=cx.createImageData(W,H), RM=matchMedia('(prefers-reduced-motion: reduce)').matches; let snowing=false;
+function frame(){const d=img.data;for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}cx.putImageData(img,0,0);if(snowing&&!RM)requestAnimationFrame(frame)}
+function snow(x){body.classList.toggle('tuning',x);if(x&&!snowing){snowing=true;frame()}else if(!x)snowing=false}
+
+/* ---------- the wheel ---------- */
+const rad=d=>d*Math.PI/180, P=(r,a)=>`${(r*Math.cos(a)).toFixed(1)},${(r*Math.sin(a)).toFixed(1)}`, A=i=>rad(-90+i*SL);
+function wedge(i,r0,r1){const a0=A(i)-rad(SL/2),a1=A(i)+rad(SL/2);return `M${P(r0,a0)}L${P(r1,a0)}A${r1} ${r1} 0 0 1 ${P(r1,a1)}L${P(r0,a1)}A${r0} ${r0} 0 0 0 ${P(r0,a0)}Z`}
+function draw(){
+  let h='<circle r="198" fill="var(--panel)"/>';
+  S.forEach((s,i)=>{if(s.f)h+=`<path d="${wedge(i,187,198)}" fill="${FAM[s.f][0]}"/>`});
+  const w=hov>=0?hov:cur;
+  h+=`<path d="${wedge(w,126,186)}" fill="#fff3ea" opacity="${hov>=0?.2:.12}"/>`;
+  h+='<circle r="124" fill="var(--deep)" stroke="var(--line)" stroke-width="2"/>';
+  for(const i of S.map((_,i)=>i).filter(i=>i!==cur).concat(cur)){
+    const s=S[i], sel=i===cur, xy=P(R,A(i)).replace(',',' '), r=sel?21:17;
+    const fill=s.f?FAM[s.f][0]:'var(--deep)', ring=sel?'stroke="#fff3ea" stroke-width="3"':(s.f?'':'stroke="var(--dim)" stroke-width="1.5"');
+    h+=`<g transform="translate(${xy})" opacity="${!s.f||alive(s)?1:.3}"><circle r="${r}" fill="${fill}" ${ring}/><text text-anchor="middle" dy=".36em" font-size="${s.a.length>3?13:15}"${s.a.length>3?' textLength="26" lengthAdjust="spacingAndGlyphs"':''} fill="${s.f?'#24102a':'#fff3ea'}">${s.a}</text></g>`;
+  }
+  $('svg').innerHTML=h;
+  const s=S[w]; $('hn').textContent=s.n; $('hg').textContent=s.f?s.g:'Silence';
+}
+function panel(){
+  const s=S[cur];
+  $('pn').textContent=s.n;
+  $('pg').textContent=s.f?(s.h==='No DJ'?`${s.g}. No DJ.`:`${s.g}. Hosted by ${s.h}.`):'Pick any station to turn it back on.';
+}
+function lcd(a,b){$('lcdn').textContent=a;$('lcds').textContent=b}
+function setSt(cls,text){body.dataset.st=cls;$('st').textContent=text}
+
+/* ---------- tuning ---------- */
+function tune(i){
+  ensureAudio(); on=true; cur=i; hov=-1; store.set('lr.c',i); draw(); panel();
+  const s=S[i], t=++tok; locked=playing=held=false; clearTimeout(weakT);
+  body.classList.remove('cue-on','locked'); updateLinks();
+  if(!s.f){
+    setSt('off','Radio off'); snow(false); wobble(false); staticTo(.14,.02); setTimeout(()=>{if(t===tok)staticTo(0,.25)},140);
+    try{player&&player.stopVideo()}catch(e){} lcd('Radio off',''); $('pos').textContent=''; return;
+  }
+  setSt('tune','Tuning'); snow(true); wobble(true); staticTo(.2,.04); blip(2600+Math.random()*800,500,.28,.025);
+  lcd(s.n,'Tuning');
+  setTimeout(()=>{if(t===tok){held=true;lock(t)}},300+Math.random()*750);
+  if(mode==='yt') load(t); else if(mode==='fb') playing=true;
+  weakT=setTimeout(()=>{if(t!==tok||locked)return;setSt('tune','Weak signal');staticTo(.07,.6);if(mode==='yt')body.classList.add('cue-on')},4000);
+}
+function load(t){
+  const s=S[cur], v=firstLive(s);
+  if(!v){offAir(t);return}
+  curVid=v;
+  try{player.setVolume(0);player.loadVideoById({videoId:v.id,startSeconds:livePos(s,v)})}catch(e){setMode('fb')}
+}
+function offAir(t){
+  if(t!==tok)return; locked=false; clearTimeout(weakT); body.classList.remove('cue-on','locked');
+  setSt('dead','Off air'); lcd(S[cur].n,'Off air. Every upload of this station got pulled.'); staticTo(.06,.4); wobble(true); snow(true); draw();
+}
+function lock(t){
+  if(t!==tok||locked||!held||!playing)return;
+  locked=true; clearTimeout(weakT); body.classList.remove('cue-on'); body.classList.add('locked');
+  staticTo(0,.45); wobble(false); snow(false); setSt('live','Live'); lcd(S[cur].n,'Live');
+  if(mode==='yt'){let v=15;const iv=setInterval(()=>{if(t!==tok){clearInterval(iv);return}v=Math.min(100,v+10);try{player.setVolume(v)}catch(e){}if(v>=100)clearInterval(iv)},60)}
+  showPos();
+}
+const step=d=>tune((cur+d+N)%N);
+
+/* ---------- YouTube player, with a fallback for places that block it ---------- */
+function vidNow(){try{return player.getVideoData().video_id}catch(e){return curVid&&curVid.id}}
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('yt',{width:'100%',height:'100%',
+    playerVars:{playsinline:1,controls:0,disablekb:1,rel:0,iv_load_policy:3,fs:0,modestbranding:1},
+    events:{onReady:()=>setMode('yt'),onStateChange:onState,onError:onErr}});
+};
+function onState(e){
+  const st=e.data;
+  if(st===1){
+    if(!curVid||vidNow()!==curVid.id||!on||!S[cur].f)return;
+    try{const d=player.getDuration();if(d>60&&!durs[curVid.id]){durs[curVid.id]=d;store.set('lr.d',durs)}}catch(_){}
+    body.classList.remove('cue-on');
+    if(!playing){playing=true;try{player.setVolume(15)}catch(_){}lock(tok)}
+    else if(locked)resync(false);
+  }
+  if(st===0){try{player.seekTo(0,true);player.playVideo()}catch(_){}}
+}
+function onErr(e){
+  if([2,5,100,101,150].includes(e.data)){if(curVid)dead.add(curVid.id);draw();if(on&&S[cur].f)load(tok)}
+  else setMode('fb');
+}
+// pausing never pauses the broadcast: when sound comes back, jump to where the station is now
+function resync(withStatic){
+  if(mode!=='yt'||!locked||!curVid)return;
+  try{
+    const live=livePos(S[cur],curVid), now=player.getCurrentTime();
+    if(Math.abs(now-live)<=8)return;
+    const t=tok;
+    if(withStatic){staticTo(.15,.05);snow(true);wobble(true)}
+    setTimeout(()=>{if(t!==tok)return;try{player.seekTo(live,true);player.playVideo()}catch(_){}staticTo(0,.4);snow(false);wobble(false)},withStatic?380:0);
+  }catch(_){}
+}
+function setMode(m){
+  if(mode===m||(mode==='yt'&&m==='probe'))return;
+  const was=mode; mode=m; body.classList.toggle('fb',m==='fb'); updateLinks();
+  if(!on||!S[cur].f)return;
+  if(m==='yt'){locked=false;playing=false;body.classList.remove('locked');load(tok)}
+  else{playing=true;lock(tok)}
+}
+const sc=document.createElement('script');
+sc.src='https://www.youtube.com/iframe_api'; sc.onerror=()=>{if(mode!=='yt')setMode('fb')};
+document.head.appendChild(sc);
+setTimeout(()=>{if(mode==='probe')setMode('fb')},7000);
+
+/* ---------- live position and YouTube links ---------- */
+function updateLinks(){
+  const s=S[cur], v=s.v[0], b=s.v[1];
+  $('go').hidden=!s.f; $('alt').hidden=!b;
+  if(v)$('go').href=`https://www.youtube.com/watch?v=${v.id}&t=${livePos(s,v)}s`;
+  if(b)$('alt').href=`https://www.youtube.com/watch?v=${b.id}&t=${livePos(s,b)}s`;
+}
+function showPos(){
+  const s=S[cur]; let t='';
+  if(on&&s.f&&locked){
+    if(mode==='yt'){try{t=fmt(player.getCurrentTime())}catch(e){}}
+    else if(s.v[0])t=fmt(livePos(s,s.v[0]));
+  }
+  $('pos').textContent=t?`${t} into the broadcast`:'';
+  if(mode==='fb'&&locked)lcd(s.n,t?`Live, ${t} in`:'Live');
+}
+setInterval(()=>{showPos();if(mode!=='yt')updateLinks()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resync(true)});
+
+/* ---------- input ---------- */
+const wh=$('wheel');
+function slotAt(e){const r=wh.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;if(Math.hypot(x,y)<r.width*.11)return -1;const a=((Math.atan2(y,x)*180/Math.PI+90+SL/2)%360+360)%360;return Math.floor(a/SL)%N}
+wh.addEventListener('pointerdown',e=>{drag=true;try{wh.setPointerCapture(e.pointerId)}catch(_){}hov=slotAt(e);draw()});
+wh.addEventListener('pointermove',e=>{if(!drag)return;const i=slotAt(e);if(i!==hov){hov=i;if(i>=0)tick();draw()}});
+wh.addEventListener('pointerup',e=>{if(!drag)return;drag=false;const i=slotAt(e);hov=-1;if(i>=0&&(i!==cur||!on||body.dataset.st==='dead'))tune(i);else draw()});
+wh.addEventListener('pointercancel',()=>{drag=false;hov=-1;draw()});
+$('prev').addEventListener('click',()=>step(-1));
+$('next').addEventListener('click',()=>step(1));
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
+$('key').innerHTML=Object.entries(FAM).map(([k,[c,l]])=>`<li><button type="button" data-f="${k}"><i style="background:${c}"></i>${l}</button></li>`).join('');
+$('key').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const fam=S.map((s,i)=>s.f===b.dataset.f?i:-1).filter(i=>i>=0);tune(fam[(fam.indexOf(cur)+1)%fam.length])});
+
+draw(); panel(); lcd(S[cur].n,'Tap the wheel to tune in'); updateLinks();
+}
+</script>
+</body>
+</html>
