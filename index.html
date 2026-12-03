@@ -359,8 +359,13 @@ window.onYouTubeIframeAPIReady=()=>{
     playerVars:{playsinline:1,controls:0,disablekb:1,rel:0,iv_load_policy:3,fs:0},
     events:{onReady:()=>{mode='yt';body.classList.remove('fb');if(on){target=inSkirt(freq);if(target>=0)loadStation(target)}else cueForPower();label();mix()},onStateChange:onState,onError:onErr}});
 };
-const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{if(mode==='probe')setFb()};document.head.appendChild(sc);
-setTimeout(()=>{if(mode==='probe')setFb()},7000);
+let apiTries=0,apiT=0;
+function loadApi(){if(window.YT&&YT.Player)return;apiTries++;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api'+(apiTries>1?'?r='+apiTries:'');
+  sc.onerror=()=>{sc.remove();if(mode==='probe')setFb();clearTimeout(apiT);if(apiTries<40)apiT=setTimeout(loadApi,Math.min(3000*apiTries,15000))};document.head.appendChild(sc)}
+loadApi();
+addEventListener('online',()=>{if(mode!=='yt'){apiTries=Math.min(apiTries,1);clearTimeout(apiT);loadApi()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode!=='yt'&&!(window.YT&&YT.Player)){clearTimeout(apiT);loadApi()}});
+setTimeout(()=>{if(mode==='probe')setFb()},12000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resync()});
 
 /* ---------- input ---------- */
